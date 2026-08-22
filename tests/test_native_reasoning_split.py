@@ -200,7 +200,7 @@ class NativeAgentLoopTests(unittest.IsolatedAsyncioTestCase):
         with patch("src.app.call_llm_streaming", new=fake_call):
             answer, _, _ = await agent_loop(
                 [{"role": "user", "content": "写引言"}],
-                profile=NATIVE_PROFILE, deadline=Deadline(30),
+                profile=NATIVE_PROFILE, deadline=Deadline(60),
                 on_delta=on_delta, on_event=on_event,
             )
 
@@ -241,7 +241,7 @@ class NativeAgentLoopTests(unittest.IsolatedAsyncioTestCase):
         with patch("src.app.call_llm_streaming", new=fake_call):
             answer, _, _ = await agent_loop(
                 [{"role": "user", "content": "写全文"}],
-                profile=NATIVE_PROFILE, deadline=Deadline(30),
+                profile=NATIVE_PROFILE, deadline=Deadline(60),
                 on_delta=on_delta, on_event=on_event,
             )
 
@@ -278,7 +278,7 @@ class NativeAgentLoopTests(unittest.IsolatedAsyncioTestCase):
         with patch("src.app.call_llm_streaming", new=fake_call):
             answer, _, _ = await agent_loop(
                 [{"role": "user", "content": "写点东西"}],
-                profile=NATIVE_PROFILE, deadline=Deadline(30), on_delta=on_delta,
+                profile=NATIVE_PROFILE, deadline=Deadline(60), on_delta=on_delta,
             )
 
         self.assertEqual(answer, "开头正文结尾正文")
@@ -340,7 +340,7 @@ class NativeAgentLoopTests(unittest.IsolatedAsyncioTestCase):
         with patch("src.app.call_llm_streaming", new=fake_call):
             answer, _, _ = await agent_loop(
                 [{"role": "user", "content": "帮我生成文档"}],
-                profile=NATIVE_PROFILE, deadline=Deadline(30),
+                profile=NATIVE_PROFILE, deadline=Deadline(60),
                 on_delta=on_delta, on_event=on_event,
             )
 

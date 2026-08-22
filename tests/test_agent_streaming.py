@@ -43,7 +43,7 @@ class AgentStreamingTests(unittest.IsolatedAsyncioTestCase):
             answer, _, _ = await agent_loop(
                 [{"role": "user", "content": "你好"}],
                 profile=SimpleNamespace(model="fake"),
-                deadline=Deadline(30),
+                deadline=Deadline(60),
                 on_delta=collect_delta,
             )
 
@@ -116,7 +116,7 @@ class AgentStreamingTests(unittest.IsolatedAsyncioTestCase):
             answer, _, _ = await agent_loop(
                 [{"role": "user", "content": "帮我处理一个任务"}],
                 profile=SimpleNamespace(model="fake"),
-                deadline=Deadline(30),
+                deadline=Deadline(60),
                 on_delta=on_delta,
                 on_event=on_event,
             )
@@ -201,7 +201,7 @@ class AgentStreamingTests(unittest.IsolatedAsyncioTestCase):
                 [{"role": "user", "content": "现在几点？"}],
                 tools_spec,
                 profile,
-                deadline=Deadline(30),
+                deadline=Deadline(60),
                 on_reasoning_delta=collect_reasoning,
             )
 

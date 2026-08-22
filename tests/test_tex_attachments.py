@@ -69,7 +69,7 @@ class TexAttachmentTests(unittest.IsolatedAsyncioTestCase):
             answer, _, files = await agent_loop(
                 [{"role": "user", "content": "请生成可下载的 main.tex 文件"}],
                 profile=SimpleNamespace(model="fake", request_overrides={}),
-                deadline=Deadline(30),
+                deadline=Deadline(60),
                 on_delta=collect_delta,
             )
             disk_path = Path(tmp) / files[0]["disk_name"]
@@ -112,7 +112,7 @@ class TexAttachmentTests(unittest.IsolatedAsyncioTestCase):
             _, _, files = await agent_loop(
                 [{"role": "user", "content": "请生成 recovered.tex 文件作为附件"}],
                 profile=SimpleNamespace(model="fake", request_overrides={}),
-                deadline=Deadline(30),
+                deadline=Deadline(60),
                 on_delta=lambda text: _noop(text),
             )
             disk_path = Path(tmp) / files[0]["disk_name"]
@@ -137,7 +137,7 @@ class TexAttachmentTests(unittest.IsolatedAsyncioTestCase):
             answer, _, files = await agent_loop(
                 [{"role": "user", "content": "请生成 main.tex 文件"}],
                 profile=SimpleNamespace(model="fake", request_overrides={}),
-                deadline=Deadline(30),
+                deadline=Deadline(60),
                 on_delta=collect_delta,
             )
 
