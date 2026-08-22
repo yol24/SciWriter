@@ -9,42 +9,99 @@
 
 ```
 MyAgent/
-├── README.md              本文件
-├── CLAUDE.md              项目工作指引（任务目标 / 网关约束 / 已知陷阱）
-├── pyproject.toml         项目与依赖定义（uv 管理）
-├── uv.lock                依赖锁定，必须入库
-├── requirements.txt       由 uv export 生成，供 pip 路径安装
-├── .env.example           本地环境变量模板
-├── start.bat / start.sh   一键启动脚本
-├── mcp_servers.json        MCP server 配置（按需启用）
-├── profiles.json           上游 LLM 多 profile 配置（model 切换上游，凭证 ${ENV} 占位）
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.yml
+│   │   ├── feature_request.yml
+│   │   └── config.yml
+│   ├── workflows/ci.yml     Windows/Linux CI：unittest + ruff
+│   └── pull_request_template.md
+├── config/                     写作信息齐备度规则
+│   ├── readiness_general.json   未登记学科的通用兜底规则
+│   ├── readiness_co2rr.json     电催化 CO2 还原规则
+│   ├── readiness_pcct.json      光子计数探测器 CT 规则
+│   └── readiness_output.json    语言与交付格式等通用产出规则
+├── deploy/                     systemd 服务器部署
+│   ├── README.md                部署步骤
+│   ├── TESTING.md               日常测试与排查速查
+│   ├── sci-writer.service       systemd unit
+│   └── sci-writer.env.example   服务器环境变量模板
+├── dev/                        开发、诊断与基准脚本
+│   ├── chat.py                   快速对话（流式/非流式）
+│   ├── status.py                 旧版单 profile 状态检查脚本
+│   ├── benchmark_first_feedback.py  多模型首句延迟基准
+│   ├── reqlog_view.py            请求日志时间轴
+│   ├── probe_aminer.py           AMiner MCP 连接诊断
+│   ├── check_frames.py           SSE 帧与时间预算检查
+│   ├── check_progress.py         思考进度文案检查
+│   ├── check_think_e2e.py        思考/正文分流端到端检查
+│   ├── check_thinksplit.py       单通道思考标记切分检查
+│   ├── test_prompts.md           手工测试提示词
+│   ├── 开发日志_20260804.txt
+│   └── 开发日志_20260806.txt
+├── guide/                      接入、附件与隧道文档
+│   ├── openai-compatible-agent-integration-guide.md
+│   ├── 多模态附件对端接口文档.md
+│   ├── NAMED_TUNNEL_SETUP.md
+│   └── 新增学科包流程.md
+├── skills/                     按需注入的 Markdown 指令
+│   ├── 学术写作.md              通用学术写作规范
+│   ├── 需求澄清.md              动笔前的要素与提纲流程
+│   ├── LaTeX写作.md             LaTeX 成稿规范
+│   ├── 学科-电催化CO2.md       电催化 CO2 还原学科包
+│   └── 学科-PCCT.md            光子计数探测器 CT 学科包
 ├── src/
-│   ├── app.py             FastAPI 服务：端点 + agent loop（流式/非流式）+ 文件下载路由
-│   ├── tools.py           工具层：builtin / skill / mcp / write_file / generate_file / read_file
-│   ├── docgen.py          二进制文档渲染：PDF/PPTX/DOCX/XLSX（generate_file 调用）
-│   ├── llm_profiles.py    上游 LLM 多 profile：按请求 model 切换上游
-│   ├── attachments.py     多模态附件：输入归一化 + 文件文本提取 + SSRF 校验
-│   ├── reqlog.py          请求/响应抓包日志（REQLOG=1 开启）
-│   ├── websearch.py       联网搜索（Tavily）
-│   └── assets/            打包的 Noto Sans CJK SC 字体（PDF 中文用，Regular+Bold）
-├── skills/                markdown 指令文件（skill 工具）
-│   ├── 学术写作.md          通用写法规范
-│   ├── 需求澄清.md          动笔前的要素与提纲流程
-│   └── 学科-电催化CO2.md    学科包（加学科=加同名式文件）
-├── files/                 agent 产出的文件（运行时生成，下载路由从这里读）
-├── logs/requests/         抓包日志（REQLOG=1 时生成，gitignored）
-├── deploy/                服务器部署
-│   ├── README.md          部署步骤（systemd + /etc/sci-writer.env）
-│   ├── TESTING.md         日常测试与排查速查
-│   ├── sci-writer.service systemd unit
-│   └── sci-writer.env.example  服务器环境变量模板
-├── dev/                   开发调试脚本
-│   ├── status.py          看服务状态与已加载工具
-│   ├── chat.py            快速对话（非流式 / 流式）
-│   ├── reqlog_view.py     抓包日志时间轴视图（定位耗时大头）
-│   ├── probe_aminer.py    AMiner MCP 连接诊断
-│   └── benchmark_first_feedback.py  四场景多模型首句延迟基准
-└── guide/                 接入/部署/协议文档
+│   ├── __init__.py
+│   ├── app.py             FastAPI 端点、agent loop、流式响应与文件下载
+│   ├── tools.py           builtin / skill / MCP 注册、路由与执行
+│   ├── attachments.py     附件归一化、文本提取与 SSRF 防护
+│   ├── docgen.py          PDF / DOCX / PPTX / XLSX 渲染
+│   ├── llm_profiles.py    上游 LLM 多 profile 路由
+│   ├── readiness.py       写作信息齐备度的确定性判定
+│   ├── aminer_search.py    AMiner REST 主题/布尔论文检索
+│   ├── websearch.py       Tavily 通用联网搜索
+│   ├── thinksplit.py      思考内容、正文与伪工具调用切分
+│   ├── progress.py        思考进度的用户可见文案
+│   ├── reqlog.py          请求/SSE 帧日志与探测判据
+│   ├── logconf.py         uvicorn 东八区日志格式
+│   └── assets/
+│       ├── NotoSansCJKsc-Regular.ttf
+│       ├── NotoSansCJKsc-Bold.ttf
+│       └── OFL.txt
+├── tests/                      unittest 回归测试
+│   ├── test_agent_streaming.py
+│   ├── test_native_reasoning_split.py
+│   ├── test_pseudo_tool_calls.py
+│   ├── test_tool_routing.py
+│   ├── test_progress.py
+│   ├── test_llm_profiles.py
+│   ├── test_security_config.py
+│   ├── test_tex_attachments.py
+│   ├── test_generate_file_overwrite.py
+│   ├── test_docgen_omml.py
+│   └── test_docgen_typography.py
+├── .env.example               本地环境变量模板
+├── .gitattributes
+├── .gitignore
+├── .python-version            Python 版本约束
+├── pyproject.toml             项目、Python 3.12 与依赖定义
+├── uv.lock                    uv 依赖锁（入库）
+├── requirements.txt           uv export 生成的 pip 依赖
+├── profiles.json              上游 LLM profile（凭证用 ${ENV} 占位）
+├── mcp_servers.json           MCP server 与工具描述覆盖
+├── start.bat                  Windows 本地服务 + Cloudflare 临时隧道
+├── start.sh                   Linux/macOS 本地服务 + 临时隧道
+├── README.md                  本文件
+├── CLAUDE.md                  项目工作指引
+├── AUTHORS.md
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── SECURITY.md
+├── LICENSE
+├── NOTICE
+├── THIRD_PARTY_NOTICES.md
+└── docs/ / files/ / logs/ / reports/   运行时输入、产物、日志与基准报告（未入库）
 ```
 
 ## 端点
@@ -52,7 +109,7 @@ MyAgent/
 | 端点 | 用途 |
 | --- | --- |
 | `GET  /v1/models` | 连通性 + 凭证校验 |
-| `POST /v1/chat/completions` | 对话（流式 SSE + 非流式 JSON；支持 file/input_audio 输入、attachments 输出） |
+| `POST /v1/chat/completions` | 对话（流式 SSE + 非流式 JSON；支持 file URL 输入、attachments 输出；音频/图像暂忽略） |
 | `GET  /files/{filename}` | 下载 agent 产出的文件（不鉴权，供广场前端直取） |
 
 鉴权：`Authorization: Bearer <credential>`，无效返回 `401`。`/files/{filename}` 例外不鉴权（对端接口文档要求附件 URL 可直接 GET）。
@@ -63,8 +120,8 @@ MyAgent/
 
 | 类别 | 说明 | 示例 |
 | --- | --- | --- |
-| builtin 工具 | `src/tools.py` 里的 Python 函数，进程内执行 | `get_time`、`write_file`、`generate_file`、`list_files`/`read_file`、`web_search` |
-| skill 工具 | `skills/*.md` 指令文件，`use_skill(name)` 把正文注入上下文 | 学术写作、需求澄清、学科-电催化CO2 |
+| builtin 工具 | `src/tools.py` 里的 Python 函数，进程内执行 | 时间、附件/本地文档、齐备度检查、文件产出、Tavily 与 AMiner REST 检索 |
+| skill 工具 | `skills/*.md` 指令文件，`use_skill(name)` 把正文注入上下文 | 学术写作、需求澄清、LaTeX 写作、电催化 CO2、PCCT |
 | MCP 工具 | 连外部 MCP server，工具名前缀 `mcp__<server>__<tool>` | AMiner 学术搜索、Firecrawl 网页抓取（配置见 `mcp_servers.json`） |
 
 三类工具的注册机制、调用链路、MCP SDK 工作原理、启动脚本原理见文末「[实现原理与概念](#实现原理与概念)」。
@@ -110,7 +167,7 @@ MyAgent/
 
 ### 文件输出（agent → 用户）
 
-agent 自主调 `write_file` 工具产文件（文本类：md/txt/csv/json 等）：
+agent 自主调 `write_file` 工具产文件（文本类：md/txt/csv/json/tex/bib 等）：
 
 1. 工具把内容写入 `files/<名>_<uuid>.<ext>`，记入本轮产物列表
 2. agent_loop 结束后，按对端接口文档 §1 组装 `x_soda.attachments`
@@ -119,11 +176,11 @@ agent 自主调 `write_file` 工具产文件（文本类：md/txt/csv/json 等�
 
 `fileUrl` 公网地址靠环境变量 `PUBLIC_BASE_URL` 拼接（见下表）；未设时用请求 Host 头拼（本机/同域可下载，公网调试需设）。文档 §1.6 说明清小搭会转存文件，你不必保证 URL 长期有效。
 
-> `write_file` 只写纯文本（md/txt/csv/json 等）。要生成 **PDF/PPTX/DOCX/XLSX** 二进制文档，用 `generate_file` 工具：按文件名后缀填对应内容字段（`.pdf`/`.docx` 填 markdown，`.pptx` 填 slides，`.xlsx` 填 sheets），由 `docgen.py` 渲染成排版好的二进制文件，走与 `write_file` 完全相同的产物→附件管道。DOCX 的 `$...$`（行内）与独立 `$$...$$` 会生成可编辑的 Word 原生 OMML 公式；未加定界符的 `CO₂`、`cm⁻²` 仍走普通 Unicode 上下标逻辑。PDF 中文用打包的 Noto Sans CJK SC 字体（`src/assets/`），无需系统字体即可跨平台。
+> `write_file` 只写纯文本（包括 LaTeX 源文件 `.tex`/`.bib`）。要生成 **PDF/PPTX/DOCX/XLSX** 二进制文档，用 `generate_file` 工具：按文件名后缀填对应内容字段（`.pdf`/`.docx` 填 markdown，`.pptx` 填 slides，`.xlsx` 填 sheets），由 `docgen.py` 渲染成排版好的二进制文件，走与 `write_file` 完全相同的产物→附件管道。DOCX 的 `$...$`（行内）与独立 `$$...$$` 会生成可编辑的 Word 原生 OMML 公式；未加定界符的 `CO₂`、`cm⁻²` 仍走普通 Unicode 上下标逻辑。PDF 中文用打包的 Noto Sans CJK SC 字体（`src/assets/`），无需系统字体即可跨平台。
 
 ### 本地文档读取（用户 → agent 读本地文件）
 
-agent 用 `read_file` 工具按需读取**可读目录**（`READ_DIR`，默认项目下 `docs/`）内的文档，复用附件侧 `_extract_text` 提取文本（支持 txt/md/csv/json/pdf/docx/xlsx/pptx）。
+agent 用 `read_file` 工具按需读取**可读目录**（`READ_DIR`，默认项目下 `docs/`）内的文档，复用附件侧 `_extract_text` 提取文本（支持 txt/md/csv/json/pdf/docx/xlsx/pptx）。`docs/` 不随仓库预置，服务导入工具模块时会自动创建。
 
 1. 把要给 agent 读的文档放进 `docs/`（或 `READ_DIR` 指向的目录），可含子目录
 2. 对话中说"读一下 报告.pdf 并总结"或"分析 docs 里的会议纪要"，agent 会调 `read_file`
@@ -133,11 +190,14 @@ agent 用 `read_file` 工具按需读取**可读目录**（`READ_DIR`，默认�
 
 ### 学科包（`skills/学科-*.md`）
 
-学科知识单独成文件，不混进 `学术写作.md`。当前只有 `学科-电催化CO2.md`：目标期刊分层与各刊偏好（ACS Catalysis 的具体要求）、审稿人必查的性能指标（FE 要标电位、电位换算 vs. RHE、分电流密度、稳定性时长）、必备对照实验（CO₂/Ar 对照、¹³C 同位素标记）、术语与符号规范、常见拒稿理由。
+学科知识单独成文件，不混进 `学术写作.md`。当前有两个专用学科包：
+
+- `学科-电催化CO2.md`：电催化 CO2 还原的期刊偏好、性能指标、对照实验、术语规范与常见拒稿原因；
+- `学科-PCCT.md`：光子计数探测器 CT 的成像系统、画质/剂量指标、验证证据、统计设计与写作规范。
 
 **加新学科 = 2 个文件 + 1 行登记**：① 新建 `skills/学科-<方向>.md`（不用改代码，`_load_skills()` 自动扫目录）；② 新建 `config/readiness_<key>.json`；③ 在 `src/readiness.py` 的 `DISCIPLINES` 里登记一行。
 
-⚠️ **第 3 步漏了会让信息齐备度闸门对该学科静默失效**：`load_rules()` 查不到 key 就返回 `None`，`check()` 直接 `ready=True` 放行，不报错不告警。只有 skill 文件那一半是真的「不改代码」。
+⚠️ **第 3 步漏了不会静默放行，但只会落到 `general` 通用兜底表**：通用表仍会拦截缺少研究对象、核心结果等情况，但不知道新学科的专用指标。只有 skill 文件的发现无需改代码；启用专用齐备度规则仍必须登记 `DISCIPLINES`。
 
 ⚠️ 必须放**顶层**：`_load_skills()` 只扫一层目录，`skills/disciplines/xxx.md` 这类子目录文件除非含 `SKILL.md` 否则会被**静默忽略**。
 
@@ -189,7 +249,9 @@ skill 正文按需加载，学科包再多也不占每轮 prefill。
 
 **闸门一 · 信息够不够**——由 `check_readiness` 工具**确定性判定**，不靠模型感觉：
 
-抽取（自由文本 → 槽位）是 LLM 的活，判定（槽位 → 齐不齐）是规则的活。判据表外置在 `config/readiness_<学科>.json`，**改判据不改代码**。
+抽取（自由文本 → 槽位）是 LLM 的活，判定（槽位 → 齐不齐）是规则的活。当前登记了 `co2rr`、`pcct` 和 `general` 三套学科规则；未登记方向使用 `general` 兜底。学科表还会与 `readiness_output.json` 的语言、交付格式规则合并。判据表外置在 `config/readiness_*.json`，**改判据不改代码**。
+
+下表以 `co2rr` 规则为例；PCCT 和通用兜底表使用各自的领域槽位：
 
 | 层 | 槽位 | 处理 |
 | --- | --- | --- |
@@ -235,7 +297,7 @@ agent：（直接产出引言，用用户给的真实数据，不再重复提问
 
 **无状态**：广场每轮送全量 messages，所以「追问」只是把问题作为最终文本返回，用户答完下一轮带着历史回来续写，**不需要会话存储**。
 
-`SYSTEM_PROMPT` 刻意压到 355 字符（约 250 token）——它每轮都要 prefill，而探测 5s 超时的根因正是 prompt_tokens 过大。具体要素清单放 skill 按需加载，不进系统提示词。
+`SYSTEM_PROMPT` 只保留每轮都必须生效的定位、两道闸门、引用真实性和思考输出约束；各学科的具体要素清单放在 skill 与 readiness JSON 中按需加载。探测请求则由上文的确定性快速路径避开正常 prefill。
 
 ### 联网搜索（Tavily）
 
@@ -258,12 +320,12 @@ agent：（直接产出引言，用用户给的真实数据，不再重复提问
 {
   "default": "deepseek",
   "profiles": [
-    {"name": "deepseek", "model": "deepseek-v4-pro",        "base_url": "https://api.deepseek.com", "api_key": "${DS_API_KEY}", "identity": {"provider": "DeepSeek", "api_channel": "DeepSeek 官方 API"}, "request_overrides": {"thinking": {"type": "enabled"}}},
-    {"name": "deepseek", "model": "DeepSeek-V4-Pro-0813",  "base_url": "https://llmapi.paratera.com/v1", "api_key": "${PRL_API_KEY}"},
-    {"name": "qwen",     "model": "Qwen3.8-Max",            "base_url": "https://llmapi.paratera.com/v1", "api_key": "${PRL_API_KEY}"},
-    {"name": "kimi",     "model": "Kimi-K3",                "base_url": "https://llmapi.paratera.com/v1", "api_key": "${PRL_API_KEY}"},
-    {"name": "minimax",  "model": "MiniMax-M3",             "base_url": "https://llmapi.paratera.com/v1", "api_key": "${PRL_API_KEY}"},
-    {"name": "ernie",    "model": "ERNIE-5.0-Thinking-Preview", "base_url": "https://llmapi.paratera.com/v1", "api_key": "${PRL_API_KEY}"}
+    {"name": "deepseek", "model": "deepseek-v4-pro", "base_url": "https://api.deepseek.com", "api_key": "${DS_API_KEY}", "identity": {"provider": "DeepSeek", "api_channel": "DeepSeek 官方 API"}, "request_overrides": {"thinking": {"type": "enabled"}}},
+    {"name": "deepseek-paratera", "model": "DeepSeek-V4-Pro-0813", "base_url": "https://llmapi.paratera.com/v1", "api_key": "${PRL_API_KEY}", "native_reasoning": true},
+    {"name": "qwen", "model": "Qwen3.8-Max", "base_url": "https://llmapi.paratera.com/v1", "api_key": "${PRL_API_KEY}", "native_reasoning": true},
+    {"name": "kimi", "model": "Kimi-K3", "base_url": "https://llmapi.paratera.com/v1", "api_key": "${PRL_API_KEY}", "native_reasoning": true},
+    {"name": "minimax", "model": "MiniMax-M3", "base_url": "https://llmapi.paratera.com/v1", "api_key": "${PRL_API_KEY}"},
+    {"name": "ernie", "model": "ERNIE-5.0-Thinking-Preview", "base_url": "https://llmapi.paratera.com/v1", "api_key": "${PRL_API_KEY}", "native_reasoning": true}
   ]
 }
 ```
@@ -271,10 +333,10 @@ agent：（直接产出引言，用用户给的真实数据，不再重复提问
 - `api_key` 支持 `${ENV_VAR}` 占位符（与 `mcp_servers.json` 一致），引用环境变量避免明文落盘
 - `identity` 是可公开的模型身份元数据；实际 `profile` 与 `model` 由服务端根据本轮路由补入，不读取或暴露密钥
 - `request_overrides` 可为单个 profile 固定附加 provider 专属参数；`model/messages/stream/tools/tool_choice` 等核心字段不会被覆盖
+- `native_reasoning=true` 表示该上游用独立 `reasoning_content` 通道返回思考内容；接新模型后应用流式请求实测，不要盲目复制
 - 匹配：请求 `model` 先按 name 精确匹配，再按真实 model 名匹配，最后回退 `default`
 - 无 `profiles.json` 时，回退用 `PRL_BASE_URL`/`PRL_API_KEY`/`PRL_MODEL` 组成单 profile（向后兼容，旧部署零改动）
 - `GET /v1/models` 列出所有 profile 的 name，并把 `default` 对应的 profile 排在第一位；清小搭没有模型选择入口时会优先看到该项
-- `Baichuan-M3` 虽在并行云模型目录中，但当前不支持 function calling，不能用于 MyAgent 的 agent loop，因此未加入可选 profile
 
 切换用法：`dev/chat.py -M deepseek 你好` 或请求体 `"model": "deepseek"`。
 
@@ -287,28 +349,38 @@ agent：（直接产出引言，用用户给的真实数据，不再重复提问
 | `PRL_API_KEY` | 上游 LLM key（仅无 profiles.json 时用） | 空 |
 | `DS_API_KEY` | DeepSeek 官方 API key；当前默认 `deepseek` profile 使用 | 空 |
 | `PRL_MODEL` | 上游模型名（仅无 profiles.json 时用） | `MiniMax-M3` |
-| `PRL_TIMEOUT` | 上游超时秒（所有 profile 共用） | `60` |
-| `MAX_TOOL_ROUNDS` | agent loop 最大轮数 | `8` |
+| `PRL_TIMEOUT` | 单次上游请求超时（所有 profile 共用，还会受剩余总预算限制） | `120` |
+| `MAX_TOOL_ROUNDS` | agent loop 最大轮数 | `12` |
+| `MAX_TOOL_RESULT_CHARS` | 单个工具结果进入上下文前的最大字符数 | `8000` |
 | `SKILLSHUB_DIR` | 外部共享 skill 库路径（如 `~/soda-skillhub/skills`），不设则只用自带 `skills/` | 空 |
 | `SKILL_SCRIPT_TIMEOUT` | skill 脚本执行超时秒 | `60` |
 | `SKILL_CATALOG_BUDGET` | `use_skill` 工具中短目录的最大字符数；skill 正文仍按需加载 | `2000` |
-| `AMINER_TOKEN` | AMiner MCP 的 API Token（在 https://aminer.cn 获取，`mcp_servers.json` 里用 `${AMINER_TOKEN}` 引用） | 空 |
+| `AMINER_TOKEN` | AMiner Token；MCP 精细查询和 `search_paper_smart` REST 主题检索共用 | 空 |
+| `AMINER_QA_BASE` / `AMINER_QA_TIMEOUT` | AMiner REST 主题检索端点 / 超时秒 | 官方 QA 端点 / `40` |
 | `FIRECRAWL_API_KEY` | Firecrawl MCP 的 API key（`fc-` 开头，在 https://www.firecrawl.dev/app/api-keys 获取，`mcp_servers.json` 里用 `${FIRECRAWL_API_KEY}` 引用）。不设则自动走 keyless 模式（仅 scrape/search/parse 三工具，按 IP 限流） | 空 |
 | `PUBLIC_BASE_URL` | agent 产出文件的公网根 URL（拼附件下载 URL 用，如 `https://xxxx.trycloudflare.com`） | 用请求 Host 拼 |
 | `ATTACH_MAX_BYTES` | 输入文件拉取大小上限（字节，边下边计，超限即断） | `52428800`（50MB） |
 | `ATTACH_FETCH_TIMEOUT` | 输入文件拉取超时秒 | `30` |
 | `ATTACH_ALLOW_PRIVATE` | 允许拉取内网/回环/元数据地址（SSRF 防护开关）。**公网部署不要开** | `0`（拒绝） |
-| `DOCX_TEMPLATE_ENABLED` | Word 模板套用功能。**当前默认关**（跨轮必然失效，见下） | `0`（关） |
-| `REQUEST_BUDGET` | 单次对话总预算秒（对齐网关 120s，见 `CLAUDE.md`） | `110` |
-| `BUDGET_RESERVE` | 剩余低于此值不再开新一轮工具调用，转收尾作答 | `20` |
+| `DOCX_TEMPLATE_ENABLED` | Word 模板套用实验开关；平台跨轮回传会丢失原附件，因此默认禁用 | `0`（关） |
+| `TEMPLATE_MAX_BYTES` | 启用 Word 模板时接受的单个模板大小上限 | `10485760`（10MB） |
+| `DOCX_ASCII_FONT` / `DOCX_EASTASIA_FONT` | DOCX 西文 / 东亚文字默认字体 | `Times New Roman` / `SimSun` |
+| `REQUEST_BUDGET` | 单次对话总预算，用于用户体验与防止工具循环失控；不是网关总时限 | `600`（代码/服务器模板）；本地 `.env.example` 预设 `300` |
+| `BUDGET_RESERVE` | 剩余低于此值不再开新一轮工具调用，转收尾作答 | `30` |
+| `FINAL_CALL_MIN` | 剩余低于此值时不再发起注定超时的最终上游请求 | `5` |
+| `SSE_KEEPALIVE_INTERVAL` | 流式响应静默多久后发送 SSE 心跳帧 | `15` |
 | `REQLOG` | 抓包日志开关：落盘平台原始请求 + 每个 SSE 帧发出时刻 | `0`（关） |
 | `REQLOG_DIR` | 抓包日志目录 | `logs/requests` |
+| `REQLOG_BODY_MAX` / `REQLOG_FRAME_PREVIEW` | 请求体 / 单帧预览的日志截断字符数 | `20000` / `200` |
+| `REQLOG_HEADERS` | 是否记录脱敏后的请求头 | `1` |
 | `READ_DIR` | agent 可读取的本地文档目录（`read_file` 工具用），可指向外部目录 | 项目下 `docs/` |
 | `READ_MAX_CHARS` | 单次读取提取文本的截断上限（字符） | `50000` |
 | `TAVILY_API_KEY` | Tavily 联网搜索 key（`web_search` 工具用，在 https://tavily.com 注册） | 空 |
-| `TAVILY_TIMEOUT` | Tavily 搜索超时秒 | `30` |
+| `TAVILY_ENDPOINT` / `TAVILY_TIMEOUT` | Tavily 搜索端点 / 超时秒 | 官方 search 端点 / `30` |
 
-`PRL_API_KEY` 建议用系统环境变量存，不写进脚本。设法（PowerShell，持久化到用户级）：
+`dev/chat.py` 另外读取客户端变量 `AGENT_BASE_URL`、`AGENT_KEY` 和 `AGENT_TIMEOUT`；它们只控制调试客户端，不改变服务端的 `REQUEST_BUDGET`。`AGENT_KEY` 未设时回退到 `AGENT_API_KEY`，`AGENT_TIMEOUT` 的代码默认值为 `900`秒（本地 `.env.example` 预设 `600`秒）。
+
+所有密钥都应放在 `.env`、systemd `EnvironmentFile` 或系统环境变量中，不写进脚本或 JSON。例如 PowerShell 持久化一个用户级变量：
 ```powershell
 [Environment]::SetEnvironmentVariable('PRL_API_KEY','你的key','User')
 ```
@@ -321,7 +393,7 @@ agent：（直接产出引言，用用户给的真实数据，不再重复提问
 
 ```bash
 uv sync                                        # 装依赖（含 ruff 等 dev）
-cp .env.example .env                           # 填 PRL_API_KEY / AGENT_API_KEY
+cp .env.example .env                           # 填 DS_API_KEY / AGENT_API_KEY；其他 profile 再填 PRL_API_KEY
 uv run uvicorn src.app:app --port 8000 --reload
 ```
 
@@ -374,9 +446,9 @@ curl -N -X POST "$BASE/chat/completions" \
 不想每次手敲 curl，用 `dev/` 下的脚本（在项目根目录运行，前面加 `uv run`）：
 
 ```bash
-uv run python dev/status.py              # 服务状态 + 已加载工具 + 凭证校验
 uv run python dev/chat.py 现在几点         # 非流式对话
 uv run python dev/chat.py -s 北京到天津多远  # 流式：工具调用过程 + 逐字输出
+uv run python dev/chat.py -i             # 多轮交互，客户端自动带上历史
 uv run python dev/chat.py -m 你是助手 你好  # 带 system 提示（-m 小写 = system）
 uv run python dev/chat.py -M deepseek 你好 # 切上游 profile（-M 大写 = profile）
 ```
@@ -391,11 +463,14 @@ uv run python dev/chat.py -M deepseek 你好 # 切上游 profile（-M 大写 = p
 # 查看测试场景与执行矩阵，不发请求
 uv run python dev/benchmark_first_feedback.py --dry-run
 
-# 推荐正式测试：每个模型 × 场景重复 3 次，测到首句后断流
-uv run python dev/benchmark_first_feedback.py --repeats 3 --stop-after-first-sentence
+# 推荐正式测试：每个模型 × 场景重复 3 次并消费完整响应
+uv run python dev/benchmark_first_feedback.py --repeats 3
 
 # 指定模型或远程服务
 uv run python dev/benchmark_first_feedback.py --models deepseek qwen minimax --base http://127.0.0.1:8000/v1
+
+# 只做快速首句测量（旧服务可能在客户端断流后继续后台运行）
+uv run python dev/benchmark_first_feedback.py --stop-after-first-sentence
 ```
 
 默认从 `AGENT_KEY` 或 `AGENT_API_KEY` 读取本服务凭证，结果写入 `reports/benchmarks/`。正式比较建议至少重复 3 次，并在相同网络、相近时间段运行。
@@ -412,7 +487,7 @@ uv run python dev/reqlog_view.py --body       # 打印完整请求/响应体
 它把一次请求拆成阶段打点（解析 → 附件拉取 → 装载工具 → 上游调用 → 各 SSE 帧），
 一眼看出耗时大头。这是唯一能看到平台探测实际请求体的手段。
 
-带空格的句子用引号包起来。默认连接本地 `http://127.0.0.1:8000`，凭证从 `AGENT_KEY` 或 `AGENT_API_KEY` 读取；可用环境变量覆盖：
+带空格的句子用引号包起来。`dev/chat.py` 默认连接本地 `http://127.0.0.1:8000/v1`，凭证从 `AGENT_KEY` 或 `AGENT_API_KEY` 读取；可用环境变量覆盖：
 
 ```bash
 export AGENT_BASE_URL=http://203.0.113.10:8000/v1     # 调服务器实例（示例地址）
@@ -420,8 +495,8 @@ export AGENT_KEY=sk-你的key
 ```
 
 典型调试流程：`uv run uvicorn src.app:app --port 8000 --reload` 起服务 →
-`uv run python dev/status.py` 确认工具加载 → `uv run python dev/chat.py -s 你的问题`
-看回答与工具调用链。
+访问根路径确认 profile 与工具加载 → `uv run python dev/chat.py -s 你的问题`
+看回答与工具调用链。`dev/status.py` 仍保留在仓库，但它仍按旧版单 profile 根接口解析，多 profile 配置下请以根路径 JSON 为准。
 
 MCP 诊断脚本（直连，不经过服务）：
 ```bash
@@ -559,17 +634,17 @@ uv run ruff check --select E9,F63,F7,F82 .
 
 三类工具在 `src/tools.py` 里统一汇进全局 `tool_registry`（每项 `{name, spec, handler}`）。启动时 `init_tools()` 仍按固定顺序完整注册 handler：`_register_builtin()` → `_register_skills()` → `mcp_manager.connect_all()`；agent loop 只把当前意图相关的 schema 发给模型，需要额外能力时由轻量的 `load_toolset` 在下一轮展开，因此精简 prompt 不会删除工具执行能力。
 
-1. **builtin 工具**：内置 Python 函数工具，启动时静态注册。每个工具就是「定义一个 `async def handler(args: dict) -> str` + `tool_registry.append({...})`」，spec 用 OpenAI function-calling 格式，handler 直接在进程内跑。当前注册 6 个：`get_time`、`run_skill_script`、`write_file`、`generate_file`（二进制文档 PDF/DOCX/PPTX/XLSX）、`list_files`/`read_file`（本地文档读取）、`web_search`（Tavily 联网搜索）。适合需要真实运行时数据、又不想起子进程的简单动作。handler 是闭包，共享模块级状态（如本轮产物列表 `_PRODUCED_FILES`）；阻塞调用（HTTP、文档渲染）统一用 `asyncio.to_thread(...)` 包，不卡事件循环；产物文件走 `_record_produced_file` 记账，由 `app.py` 结尾 `pop_produced_files()` 取出挂附件。
+1. **builtin 工具**：内置 Python 函数工具，启动时静态注册。每个工具就是「定义一个 `async def handler(args: dict) -> str` + `tool_registry.append({...})`」，spec 用 OpenAI function-calling 格式，handler 直接在进程内跑。当前注册 10 个：`get_time`、`run_skill_script`、`write_file`、`generate_file`、`list_files`、`list_attachments`、`read_file`、`check_readiness`、`web_search`、`search_paper_smart`。其中 `generate_file` 渲染 PDF/DOCX/PPTX/XLSX，`web_search` 走 Tavily，`search_paper_smart` 走 AMiner REST。阻塞调用（HTTP、文档渲染）统一用 `asyncio.to_thread(...)` 包，不卡事件循环；产物文件走 `_record_produced_file` 记账，由 `app.py` 结尾 `pop_produced_files()` 取出挂附件。
 2. **skill 工具**：`skills/*.md` 指令文件，**不预注册成一个个独立工具**，而是启动时只注册**一个** `use_skill` 工具。`_load_skills()` 扫描 `SKILL_DIRS`（自带 `skills/` + `SKILLSHUB_DIR` 外部库），支持目录式（`<skill>/SKILL.md`，可带 `scripts/*.py`）和单文件式（`<name>.md`）两种格式，解析 frontmatter 拿 name/description，结果缓存进 `_SKILLS_CACHE`。执行 = 调 `use_skill(name)` 把该 skill 的正文 `body` 注入上下文，让模型按指令行动（不是跑代码，是塞指令）。工具 schema 只包含名称和截短描述，完整正文始终按需加载；目录总长度受 `SKILL_CATALOG_BUDGET` 限制。带 `scripts/` 的 skill 加载时会提示用 `run_skill_script` 跑脚本拿真实数据。
 3. **MCP 工具**：作为 MCP 客户端连外部 MCP server，**运行时从对端动态拉取**工具列表后逐个注册——数量和内容由对端决定，代码里不写死。每个 MCP server 连上后把它暴露的所有工具逐个 append 进 `tool_registry`，工具名加前缀 `mcp__<server>__<tool>` 防与 builtin/skill 重名；MCP 的 `input_schema`/`inputSchema` 转成 OpenAI function parameters（1.x/2.x 都兼容）；handler 是捕获 `session` + 原始工具名的闭包，执行时 `session.call_tool(...)` 调对端并把返回的 text content 拼成字符串。单个 server 连接失败用 `except BaseException` 兜底（CancelledError 继承 BaseException 会穿透 `except Exception`，会拖垮整个 `connect_all`），不影响其他 server 加载。配置见 `mcp_servers.json`，支持本地 stdio / 远程 sse / 远程 streamable-http 三种 transport（详见上文「MCP 接入格式」）。
 
-三类工具的 handler 仍完整保存在 `tool_registry`。`infer_initial_tool_groups()` 按用户意图选择首轮组，`build_tool_specs(active_names, include_loader=True)` 只发送相关 schema；漏判时模型可调用 `load_toolset` 加载 `skills`、`files`、`documents`、`literature_search`、`literature_details`、`web_search`、`web_pages`、`utility` 或 `all`。实际调用仍由 `execute_tool_call()` 按 name 路由。
+三类工具的 handler 仍完整保存在 `tool_registry`。`infer_initial_tool_groups()` 按用户意图选择首轮组，`build_tool_specs(active_names, include_loader=True)` 只发送相关 schema；漏判时模型可调用 `load_toolset` 加载 `skills`、`readiness`、`files`、`documents`、`literature_search`、`literature_details`、`web_search`、`web_pages`、`utility` 或 `all`。实际调用仍由 `execute_tool_call()` 按 name 路由。
 
 | | builtin | skill | mcp |
 | --- | --- | --- | --- |
 | 注册时机 | 启动时静态 append | 启动时注册 1 个 `use_skill` 入口 | 启动时连 server 后动态 append N 个 |
 | handler 形态 | 进程内 Python 函数 | 返回指令文本注入上下文 | 闭包调远端 `session.call_tool` |
-| 工具数量 | 代码写死 9 个 | 1 个入口 + cache 里 N 个 skill | 由对端 server 决定 |
+| 工具数量 | 代码静态注册 10 个 | 1 个入口 + cache 里 N 个 skill | 由对端 server 决定 |
 | 命名 | 裸名（如 `get_time`） | 裸名（`use_skill`） | `mcp__<server>__<tool>` |
 | 单个失败影响 | 不会（同步注册） | 不会 | 单 server 崩不影响其他 |
 
@@ -577,9 +652,9 @@ uv run ruff check --select E9,F63,F7,F82 .
 
 **MCP（Model Context Protocol，模型上下文协议）** 是 Anthropic 提出的开放标准，目的是让"大模型调外部工具"这件事有个统一接口——不管工具是 AMiner 提供的还是 Firecrawl 提供的、跑在云端还是本地，agent 都用同一套协议去发现、去调用，不用每个工具写一套对接代码。类比 USB 标准（任何鼠标键盘插上都能用）或 LSP（任何编辑器都能对接任何语言服务器）。协议基于 JSON-RPC 2.0，规定了 `initialize`（握手）、`tools/list`（列工具）、`tools/call`（调工具）等 method。
 
-**MCP SDK** 就是这个协议的官方 Python 客户端实现（`mcp` 包，本机已装 2.0.0）。它干两件事：① 用某种 transport（stdio/sse/streamable-http）和 MCP server 建立一条持久会话 `ClientSession`；② 把"列出工具""调用工具"这些操作按 MCP 协议编码、通过 transport 收发，你不用管底层字节。你的代码只管 `session.call_tool(名字, 参数)`，SDK 负责编解码、传输、超时这些脏活。
+**MCP SDK** 就是这个协议的官方 Python 客户端实现（`uv.lock` 当前锁定 `mcp==2.0.0`）。它干两件事：① 用某种 transport（stdio/sse/streamable-http）和 MCP server 建立一条持久会话 `ClientSession`；② 把"列出工具""调用工具"这些操作按 MCP 协议编码、通过 transport 收发，你不用管底层字节。你的代码只管 `session.call_tool(名字, 参数)`，SDK 负责编解码、传输和超时处理。
 
-`tools.py` 里的 import（`tools.py:36-40`）：
+`src/tools.py` 里的 import：
 ```python
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client            # 本地子进程 transport
@@ -587,11 +662,11 @@ from mcp.client.sse import sse_client                # 远程 SSE transport
 from mcp.client.streamable_http import streamable_http_client  # 远程 HTTP transport
 from mcp.shared._httpx_utils import create_mcp_http_client
 ```
-注意：本机没装 `mcp` 包时，整段 try 失败、`_MCP_AVAILABLE = False`，`connect_all` 直接跳过——所以 MCP SDK 是**可选依赖**，装了才能用 MCP，不装 builtin/skill 照常跑。
+标准安装中 `mcp` 是 `pyproject.toml` 声明的正式依赖。代码仍用 `try` 导入做降级保护：若环境不完整导致导入失败，`_MCP_AVAILABLE = False`，`connect_all` 跳过 MCP，builtin/skill 仍可运行。
 
 **起作用的两个阶段：**
 
-**阶段一：启动时建会话 + 发现工具**（`_connect_one`，`tools.py:877`）
+**阶段一：启动时建会话 + 发现工具**（`MCPManager._connect_one`）
 ```
 mcp_servers.json 里某条配置
   → 选 transport（sse/stdio/streamable-http）
@@ -603,7 +678,7 @@ mcp_servers.json 里某条配置
 ```
 关键在 `list_tools`：**工具列表不是代码写死的，是运行时从 server 拉的**。这就是为什么 aminer 与 firecrawl 给出的工具数量不同，代码完全一样，只是连了不同 server。
 
-**阶段二：实际调用工具**（handler 闭包，`tools.py:943`）
+**阶段二：实际调用工具**（`MCPManager._register_mcp_tool` 里的 handler 闭包）
 
 当上游 LLM 决定调一个 MCP 工具时，链路如下：
 ```
@@ -632,6 +707,8 @@ mcp_servers.json 里某条配置
 一句话总结：MCP SDK 让这个 agent 用统一方式对接任意 MCP server——启动时 `list_tools` 拉工具清单注册成自己的工具，调用时 `call_tool` 让 SDK 走 transport 把请求按 JSON-RPC 发给远端 server 执行，业务代码全程不碰协议细节和具体 transport。
 
 ### 启动脚本原理（`start.bat` / `start.sh`）
+
+> 两个脚本中的 `PRL_BASE_URL`/`PRL_MODEL`/`PRL_API_KEY` 只在仓库没有可用的 `profiles.json` 时作为单 profile 兜底；当前仓库存在 `profiles.json`，实际默认上游以该文件的 `default` 为准。
 
 #### 为什么需要"两个进程"
 
