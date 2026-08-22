@@ -102,7 +102,7 @@ pydantic==2.13.4
     #   fastapi
     #   mcp
     #   mcp-types
-pydantic-core==2.46.4
+pydantic-core==2.48.0
     # via pydantic
 pyjwt==2.13.0
     # via mcp
