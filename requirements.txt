@@ -165,7 +165,7 @@ typing-inspection==0.4.2
     #   pydantic
 urllib3==2.7.0
     # via requests
-uvicorn==0.52.1
+uvicorn==0.52.4
     # via
     #   mcp
     #   sci-writer
