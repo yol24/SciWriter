@@ -1,0 +1,48 @@
+# 本地配置与运行时产物（不入库）
+.claude/
+public_url.txt
+.cloudflared.log
+files/
+
+# 抓包日志（REQLOG=1 时产生，含用户对话内容）
+logs/
+
+# 本地基准测试报告（含测试提示词、模型响应与时延数据）
+reports/
+
+# 本地调试产物与一次性测试脚本
+artifacts/
+dev/test_qingxiaoda_chat.py
+
+# Python 缓存与虚拟环境
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.uv-cache/
+.venv/
+venv/
+env/
+
+# 临时工作目录与 Office 锁文件
+_work/
+~$*
+
+# 环境变量（含密钥）。.env.example / deploy/*.env.example 是模板，不在此列。
+.env
+.env.local
+
+# 注意：uv.lock 必须入库——团队/服务器靠它复现完全相同的依赖版本。
+
+# 测试素材（大图 / PDF / 周报，体积大或含隐私，非代码必需）
+docs/**/*.jpg
+docs/**/*.jpeg
+docs/**/*.png
+docs/**/*.pdf
+docs/weekly/
+
+# 系统杂项
+.DS_Store
+Thumbs.db

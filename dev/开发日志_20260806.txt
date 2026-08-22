@@ -1,0 +1,179 @@
+============================================================
+MyAgent 开发日志 · 2026-08-06
+============================================================
+项目：D:\MyPart\OtherPart\20260720-AgentMatch\MyAgent
+上游 LLM：paratera GLM-5.2（OpenAI 兼容）
+接入平台：清小搭智能体广场
+
+本日共推进 3 个功能块，全部已完成并验证：
+  1. 联网搜索（Tavily，builtin 工具 web_search）
+  2. Firecrawl 网页抓取（MCP 接入，零业务代码）
+  3. 修 MCP 初始化一个真 bug（${ENV} 未设致整个 connect_all 崩）
+
+
+────────────────────────────────────────────────────────────
+一、联网搜索（Tavily，builtin 工具）
+────────────────────────────────────────────────────────────
+需求：agent 能联网查时效性内容（新闻、攻略、实时数据、最新动态）。
+
+选型与接入路径决策：
+  - Tavily 给的是 OpenAPI 文档（REST API，POST /search），不是 MCP server
+    （没有 sse/stdio/streamable-http 端点），不能塞进 mcp_servers.json
+  - 按"REST API → 写能力模块 + 注册 builtin 工具"的项目约定（同 imaging.py
+    走法）：新建 src/websearch.py + tools.py 注册 web_search
+  - key 走环境变量 TAVILY_API_KEY（项目惯例，不落盘）
+
+新增/改动：
+  - src/websearch.py（新）：tavily_search(...) 函数
+      · POST https://api.tavily.com/search，body 带 api_key 鉴权（官方默认方式，
+        比 Bearer header 兼容性好）
+      · 参数：query/max_results/search_depth(basic|advanced)/include_answer/
+        include_raw_content/topic(general|news)，与 OpenAPI 一致
+      · 返回拼好的可读文本：AI 汇总答案 + 逐条标题/链接/摘要/相关度
+      · 401/429/非200 分别给明确提示，不静默失败
+  - src/tools.py：注册 web_search builtin 工具
+      · handler 用 asyncio.to_thread(WS.tavily_search, ...) 包异步
+        （阻塞 HTTP 不卡事件循环，同 generate_image/view_image 走法）
+      · 工具描述引导 GLM：问到"最新/现在/今天/2026"等时效性内容才调，
+        纯知识/定义/推理类问题不调
+  - README.md：加"联网搜索（Tavily）"小节 + 环境变量表补 TAVILY_API_KEY/TAVILY_TIMEOUT
+  - requirements.txt：无需改（requests 已有）
+
+配置（环境变量）：
+  - TAVILY_API_KEY      Tavily key（https://tavily.com 注册），不设则工具报缺 key
+  - TAVILY_TIMEOUT      搜索超时，默认 30s
+
+验证：
+  - 无 key：handler 返回"TAVILY_API_KEY 未设置"，链路通不崩 ✅
+  - 工具注册：web_search 进 tool_registry（工具总数 42）✅
+  - 有 key 真测：python dev/chat.py "搜一下 2026 成都大运会最新消息"
+    → GLM 调 web_search，返回 AI 汇总 + 网页结果
+
+
+────────────────────────────────────────────────────────────
+二、Firecrawl 网页抓取（MCP 接入）
+────────────────────────────────────────────────────────────
+需求：agent 能抓网页转干净 Markdown 给 LLM 看（用户给链接要总结、整站抓取、
+      论文检索）。
+
+选型与接入路径决策：
+  - Firecrawl 既有 REST API 也有官方 MCP server（mcp.firecrawl.dev）
+  - 用户选 MCP 方式 → 零业务代码，只在 mcp_servers.json 加一条配置
+  - Firecrawl 是 streamable-http transport + Bearer 鉴权（与 amap/aminer 的
+    sse 不同，但 MCPManager 已支持）
+
+端点确认（踩坑）：
+  - 网上常说的 firecrawl.dev/mcp 是错的 → 308 重定向到文档站（405 Method
+    not allowed）
+  - 正确端点：https://mcp.firecrawl.dev/v2/mcp（streamable-http）
+  - 鉴权：Authorization: Bearer <fc-开头的key>
+  - 三种模式：account(OAuth) / unattended(API key, 完整工具集) /
+    keyless(无key, 仅 scrape/search/parse, 按IP限流)
+  - 端点信息来源：抓 docs.firecrawl.dev/mcp-server.md（Mintlify 的 llms.txt
+    纯文本，绕过 JS 渲染）确认
+
+新增/改动：
+  - mcp_servers.json：加 firecrawl 条目
+      "transport": "streamable-http"
+      "url": "https://mcp.firecrawl.dev/v2/mcp"
+      "headers": {"Authorization": "Bearer ${FIRECRAWL_API_KEY}"}
+  - README.md：MCP 接入示例换用 Firecrawl 真实配置（替换原 aminer-http 注释
+    示例）；环境变量表补 FIRECRAWL_API_KEY
+
+配置（环境变量）：
+  - FIRECRAWL_API_KEY   fc-开头的key（https://www.firecrawl.dev/app/api-keys）
+    不设则自动走 keyless 模式（仅 scrape/search/parse 三工具，按 IP 限流）
+
+验证（用真实 User 级 key，PowerShell 读出注入子进程跑）：
+  - keyless（无 key）：连上，3 个工具 scrape/search/parse ✅
+  - unattended（真实 key）：连上，27 个工具 ✅
+      scrape/map/crawl/check_crawl_status、search/developer_search、
+      extract、parse、agent/agent_status/interact、feedback、
+      monitor_*（8个定时监控）、research_*（5个论文检索含 read_paper）
+  - 其他 server 不受影响：amap(15) + aminer(16) = 31 个照常加载 ✅
+  - 工具命名：mcp__firecrawl__firecrawl_scrape 等（带 server 前缀防冲突）
+
+
+────────────────────────────────────────────────────────────
+三、修 MCP 初始化一个真 bug（${ENV} 未设致 connect_all 崩）
+────────────────────────────────────────────────────────────
+现象：接 Firecrawl 时发现，mcp_servers.json 里任何带 ${ENV_VAR} 占位符的
+      header，环境变量没设时会让整个 MCP 初始化崩溃（amap/aminer 也跟着断）。
+
+根因（两个连锁坑）：
+  1. 空 token 非法 header：_expand 把 ${KEY} 替换成空串 → header 变
+     "Bearer "（尾部空 token），httpx 判 LocalProtocolError:
+     Illegal header value b'Bearer ' 直接拒发请求
+  2. CancelError 穿透 except Exception：连接失败时 MCP SDK 在 task group 里
+     抛 asyncio.CancelledError（继承 BaseException，不是 Exception），
+     旧代码 connect_all 用 except Exception 兜不住 → CancelError 冒出来
+     把整个 connect_all 连同后续 server 一起拖垮
+
+修法（src/tools.py）：
+  - _connect_one 解析 headers 时：展开后 split() 若只剩 0~1 个 token
+    （空串或纯 "Bearer"）就跳过该 header，让服务降级
+    （Firecrawl 自动走 keyless，列出 scrape/search/parse）
+  - connect_all：单个 server 的 try/except 从 except Exception 改成
+    except BaseException，CancelError 也兜住，单个 server 崩只打日志
+    不影响其他 server 加载
+
+验证：
+  - 不设 FIRECRAWL_API_KEY：firecrawl 自动降级 keyless（3 工具），
+    amap/aminer 照常加载 ✅
+  - 日志清晰提示：header Authorization 展开后 token 为空（环境变量未设？），
+    跳过该 header（服务将走无鉴权/keyless 模式）✅
+
+意义：不只影响 firecrawl，任何 MCP server 配了 key 但环境变量没设都会触发。
+      修复后整个 MCP 初始化更健壮。
+
+
+────────────────────────────────────────────────────────────
+四、本日新增/改动文件清单
+────────────────────────────────────────────────────────────
+新增：
+  - src/websearch.py         Tavily 联网搜索能力模块
+  - dev/开发日志_20260806.txt 本篇
+
+改动：
+  - src/tools.py             + web_search builtin 工具；
+                           MCP connect_all 改 except BaseException 兜底；
+                           _connect_one headers 展开 token 为空时跳过 header
+  - mcp_servers.json         + firecrawl（streamable-http + Bearer）
+  - README.md                + 联网搜索章节 + Firecrawl MCP 示例；
+                           环境变量表 + TAVILY_API_KEY/TAVILY_TIMEOUT/
+                           FIRECRAWL_API_KEY
+
+环境变量（PowerShell 用户级，需重启服务生效，本次新增）：
+  TAVILY_API_KEY / TAVILY_TIMEOUT / FIRECRAWL_API_KEY
+
+环境变量（沿用，全量）：
+  PRL_API_KEY / PRL_BASE_URL / PRL_MODEL / PRL_TIMEOUT
+  AGENT_API_KEY / AMAP_API_KEY / AMINER_TOKEN / FIRECRAWL_API_KEY
+  PUBLIC_BASE_URL / SKILLSHUB_DIR / READ_DIR / READ_MAX_CHARS
+  VISION_MODEL / IMAGE_GEN_MODEL / CHART_TIMEOUT
+  TAVILY_API_KEY / TAVILY_TIMEOUT
+
+
+────────────────────────────────────────────────────────────
+五、验证方式
+────────────────────────────────────────────────────────────
+启动（PowerShell，有环境变量）：
+  start.bat    # uvicorn src.app:app + cloudflared 隧道，公网地址写 public_url.txt
+
+调试：
+  python dev/chat.py "搜一下最新的 X"        # 联网搜索（web_search）
+  python dev/chat.py "总结这个链接 https://..."  # Firecrawl scrape（MCP 自动路由）
+  # MCP 工具加载自检（不依赖 chat）：
+  python -c "import asyncio,src.tools as T;asyncio.run(T.mcp_manager.connect_all());print([n for n in T.get_tool_names() if 'firecrawl' in n])"
+
+已知环境注意事项：
+  - 本机有系统代理（127.0.0.1:7897，Clash/V2Ray）。实测标准配置能连 Firecrawl，
+    但偶发 TLS EOF；若某次连不上先排查代理，可在代理软件给 *.firecrawl.dev 配直连
+  - User 级环境变量需新开进程才生效；老会话继承不到时用
+    [Environment]::GetEnvironmentVariable('XXX','User') 读出注入
+
+读取顺序：README.md → src/tools.py → src/websearch.py → mcp_servers.json
+
+============================================================
+日志结束
+============================================================

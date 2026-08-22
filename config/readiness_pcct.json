@@ -1,0 +1,243 @@
+{
+  "_comment": "光子计数探测器CT（PCCT）方向的写作信息齐备度判据表。改判据只改本文件，不动代码。新增学科按 readiness_<key>.json 命名，并在 src/readiness.py 的 DISCIPLINES 里登记一行——不登记则 load_rules() 返回 None，check() 直接放行，闸门静默失效。",
+  "discipline": "pcct",
+  "display_name": "光子计数探测器CT",
+  "_slots_comment": "level: hard=缺则不写 / soft=可写但要标假设 / auto=不问，模型按领域惯例填。tasks 声明该槽位对哪些任务类型是必需的。",
+  "slots": {
+    "A1": {
+      "name": "成像系统",
+      "level": "hard",
+      "tasks": [
+        "full",
+        "abstract",
+        "intro",
+        "results",
+        "discussion",
+        "methods"
+      ],
+      "ask": "用的是什么 PCD-CT 系统？（Siemens NAEOTOM Alpha / 其它商业化机型 / 自研台架 / 数字仿真）"
+    },
+    "A2": {
+      "name": "研究方向",
+      "level": "hard",
+      "tasks": [
+        "full",
+        "abstract",
+        "intro",
+        "results",
+        "discussion"
+      ],
+      "ask": "研究哪个应用方向？（超高分辨率 / 能谱 VMI / K-edge 定量 / 碘定量 / 伪影抑制 / 剂量优化 / 材料分解算法）"
+    },
+    "A3a": {
+      "name": "关键指标与剂量条件",
+      "level": "hard",
+      "tasks": [
+        "full",
+        "abstract",
+        "results",
+        "discussion"
+      ],
+      "ask": "核心图像质量指标是多少？对应剂量（CTDIvol, mGy）？（如 MTF 50% lp/cm、CNR、碘信号提升 %、伪影指数下降 %）"
+    },
+    "A3b": {
+      "name": "样本规模",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "abstract",
+        "results",
+        "discussion"
+      ],
+      "ask": "样本规模？（体模模块数 / 病例数 / 读者数）",
+      "assumption": "未给样本规模，相关表述留占位符，不写具体数值"
+    },
+    "A4": {
+      "name": "研究构型",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "results",
+        "discussion",
+        "methods"
+      ],
+      "ask": "研究构型？（技术体模研究 / 尸体或标本验证 / 回顾性临床数据 / 前瞻性扫描 / 读者研究 / 数字仿真）",
+      "inferable": true,
+      "assumption": "研究构型为推断值，请在下载后核对"
+    },
+    "A5": {
+      "name": "本文增量",
+      "level": "hard",
+      "tasks": [
+        "full",
+        "abstract",
+        "intro",
+        "discussion"
+      ],
+      "ask": "本文的增量属于哪一类？（可多选）",
+      "options": [
+        "新的能谱临床应用（VMI 最优能级选择、K-edge 成像）",
+        "超高分辨率模式在特定部位的临床价值界定",
+        "伪影抑制（金属伪影、束硬化）的系统量化",
+        "定量精度提升（碘浓度、钙化评分、骨密度）",
+        "剂量优化（低 keV 补偿、管电流降低）",
+        "新方法学（新重建算法、材料分解方案、体模设计）"
+      ]
+    },
+    "A6": {
+      "name": "验证证据",
+      "level": "hard",
+      "tasks": [
+        "full",
+        "results",
+        "discussion",
+        "methods"
+      ],
+      "ask": "用了哪些验证证据？没做的一律按「没做」处理，不会凭空生成",
+      "options": [
+        "体模测量（MTF/NPS/均匀性模块）",
+        "临床/患者数据",
+        "读者研究（多读者多病例）",
+        "尸体或手术标本验证",
+        "数字仿真（蒙特卡洛、数字体模）",
+        "与文献值的对照复现"
+      ],
+      "allow_none": true,
+      "critical": "未勾选的手段绝不能出现在正文里——没做读者研究却出现 AUC 对比，性质就变了"
+    },
+    "B1": {
+      "name": "对照组",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "results",
+        "discussion"
+      ],
+      "ask": "有无对照组？（EID-CT 同剂量对照 / 常规混合能量图像基线 / 其它 keV 能级）",
+      "assumption": "无对照组信息，不写「提升 X 倍」这类比较表述；涉及 PCD vs EID 比较时必须注明是否剂量匹配"
+    },
+    "B2": {
+      "name": "统计设计",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "abstract",
+        "results"
+      ],
+      "ask": "统计方法？（kappa / ICC / AUC / 配对 t 检验等，是否有效样本量估算）",
+      "assumption": "未提供统计设计，统计相关表述留占位符"
+    },
+    "B3": {
+      "name": "体裁与目标期刊",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "abstract",
+        "intro",
+        "results",
+        "discussion",
+        "methods"
+      ],
+      "ask": "体裁与目标期刊？",
+      "default": "research article，约 8000 词",
+      "assumption": "按 research article（约 8000 词）撰写；若投 Communication 需重排结构"
+    },
+    "B4": {
+      "name": "技术-性能主线",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "discussion"
+      ],
+      "ask": "哪个技术因素（探测器材料/能阈设置/重建kernel/能级选择）导致了性能变化？",
+      "derive_from": "A5",
+      "assumption": "技术-性能主线由增量声明推得，请核对"
+    }
+  },
+  "_auto_comment": "C 层：不追问，模型按领域惯例填，但必须打【待核实】标记。",
+  "auto_fill": [
+    "标准体模选型与模块编号（Catphan / ACR / 自制体模尺寸材质）",
+    "常规扫描协议参数（管电压、螺距、旋转时间、准直）",
+    "重建 kernel 名称、层厚、迭代等级等常规设置",
+    "kappa / ICC / ROC 等统计方法框架与检验公式",
+    "VMI 能级范围与 keV 表述惯例",
+    "ROI 定义与摆位描述惯例",
+    "工作站与重建软件版本"
+  ],
+  "_never_comment": "铁律：以下内容即便模型「知道」也绝不能填，缺则留占位符。填错前者是笔误，填错后者是伪造数据。",
+  "never_fill": [
+    "任何 MTF / NPS / CNR / SNR 实测数值",
+    "任何 CTDIvol / DLP / SSDE 实测剂量值",
+    "碘浓度实测值、线性 R²、材料分解误差",
+    "图像质量评分、伪影等级等观测结论",
+    "检出率、诊断准确率、AUC 数值、病例数与读者数",
+    "任何未由用户提供的性能数值"
+  ],
+  "_infer_comment": "推断规则：能推就推，推断结果进 assumptions 且不追问。",
+  "inference": {
+    "A4": [
+      {
+        "if_metric_in": [
+          "MTF",
+          "NPS",
+          "CNR"
+        ],
+        "then": "技术体模研究",
+        "note": "纯物理指标多为体模测量"
+      },
+      {
+        "if_metric_in": [
+          "AUC",
+          "kappa",
+          "敏感度"
+        ],
+        "then": "读者研究",
+        "note": "诊断效能指标需多读者多病例设计"
+      },
+      {
+        "if_subject_contains": "尸体",
+        "then": "临床前标本验证",
+        "note": "尸体/手术标本属临床前验证"
+      },
+      {
+        "if_subject_contains": "数字体模",
+        "then": "仿真研究",
+        "note": "蒙特卡洛/数字体模属仿真研究"
+      },
+      {
+        "if_subject_contains": "患者",
+        "then": "临床研究",
+        "note": "涉及真实患者数据的临床研究"
+      }
+    ]
+  },
+  "_task_comment": "任务类型 → 该任务实际需要哪些槽位。仅写引言不需要完整指标三元组。",
+  "task_types": {
+    "full": {
+      "name": "全文"
+    },
+    "abstract": {
+      "name": "摘要"
+    },
+    "intro": {
+      "name": "引言"
+    },
+    "results": {
+      "name": "结果"
+    },
+    "discussion": {
+      "name": "讨论"
+    },
+    "methods": {
+      "name": "方法"
+    },
+    "polish": {
+      "name": "润色改写",
+      "only_needs": [
+        "原文"
+      ]
+    }
+  },
+  "max_questions": 5,
+  "_output_slots_comment": "稿件语言（原 B5）已迁出到 config/readiness_output.json 的 O1。排版格式 O2 / Word 模板 O3 / 风格仿写样本 O4 同在那张表里。这四项与学科无关，本表不再重复登记——新增学科时也不必再抄一遍。readiness._merged_slots() 会把两张表合并后统一判定。"
+}

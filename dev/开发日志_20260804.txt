@@ -1,0 +1,233 @@
+============================================================
+MyAgent 开发日志 · 2026-08-04
+============================================================
+项目：D:\MyPart\OtherPart\20260720-AgentMatch\MyAgent
+上游 LLM：paratera GLM-5.2（OpenAI 兼容）
+接入平台：清小搭智能体广场
+
+本日共推进 4 个功能块，全部已完成并验证：
+  1. 二进制文档生成（PDF/PPTX/DOCX/XLSX）
+  2. 本地文档读取（read_file / list_files）
+  3. 大模型切换（多 profile，请求 model 字段选上游）
+  4. 图像能力（文生图 / 数据图表 / 读图）+ 错误诊断加固
+
+
+────────────────────────────────────────────────────────────
+一、二进制文档生成（PDF/PPTX/DOCX/XLSX）
+────────────────────────────────────────────────────────────
+需求：原 write_file 只能写纯文本，要能生成排版好的二进制文档。
+
+新增/改动：
+  - src/docgen.py（新）：四个渲染器
+      · render_pdf(markdown)     用 fpdf2，支持 #/##/### 标题、- 列表、**bold**/*italic*
+      · render_docx(markdown)    python-docx，最小 markdown 解析
+      · render_pptx(slides)      python-pptx，每页 title + bullets + notes
+      · render_xlsx(sheets)      openpyxl，cell 自动转数字
+  - src/assets/（新）：打包 Noto Sans CJK SC 字体（Regular+Bold，TTF 格式）
+  - src/tools.py：新增 generate_file 工具（与 write_file 并列），
+    按扩展名分发；抽公共函数 _safe_disk_name / _record_produced_file
+  - src/attachments.py：_EXT_TO_MIME 补 docx/pptx/xlsx mime
+  - requirements.txt：+ fpdf2>=2.7
+
+关键决策与踩坑：
+  - PDF 字体用 TTF 不用 OTF：fpdf2 对 OTF(CFF) 子集化会丢 ToUnicode，
+    导致生成的 PDF 文本无法提取（pdfplumber 0 字符、pypdf 带 \x00）。
+    解决：用 fontTools 把 Noto OTF 转成 TTF 打包。Bold+Regular 都转了。
+  - PDF 行重叠 bug：根因不是行高系数，而是 fpdf2 的 write(h,text) 把光标
+    留在最后一行上（单行 write 后 y 不变）。修复：每个 write() 后必须
+    ln(完整行高 + 段后留白)。行高系数基于 fontTools 实测的字体真实行高
+    1.448 倍字号，取 1.5 倍留呼吸空间。
+  - fpdf2 的 markdown=True 在 CJK+bold 组合下报 "Not enough horizontal
+    space"，改用手动 write() + set_font 切换实现 inline 加粗。
+
+验证：四种格式渲染 + 反向解析全对；PDF 89 字符纯中文无重叠无 null。
+
+
+────────────────────────────────────────────────────────────
+二、本地文档读取（read_file / list_files）
+────────────────────────────────────────────────────────────
+需求：让 agent 能读本地文档（用户说"读一下 xx.pdf 并总结"）。
+
+新增/改动（均在 src/tools.py）：
+  - 新增 list_files 工具：列出 READ_DIR 下所有文件（含子目录相对路径）
+  - 新增 read_file 工具：复用 attachments._extract_text 提取文本
+    （txt/md/csv/json/pdf/docx/xlsx/pptx），超长截断
+  - 路径配置：READ_DIR（默认项目下 docs/，环境变量可覆盖）
+  - 安全：_resolve_in_read_dir 限定 READ_DIR 内，resolve 校验防穿越
+    （../、C:\、盘符均被拒）
+
+配置（环境变量）：
+  - READ_DIR            可读目录，默认项目下 docs/
+  - READ_MAX_CHARS      单次读取截断上限，默认 50000 字符
+
+验证：txt/md/pdf 读取正确；超长截断；穿越/绝对路径/不存在全部被拦截。
+
+注意：read_file 对"图形化 PDF"（如 figure2.pdf 流程图）文本提取质量差，
+      公式/上下标会乱序。这种图应转成 PNG 用 view_image 读（见功能块四）。
+
+
+────────────────────────────────────────────────────────────
+三、大模型切换（多 profile）
+────────────────────────────────────────────────────────────
+需求：一个服务对接多个上游 LLM，按请求切换。
+
+新增/改动：
+  - src/llm_profiles.py（新）：从 profiles.json 读预设，按请求 model 解析
+      · get_profile(model)：name 精确匹配 → 真实 model 名 → 回退 default
+      · api_key 支持 ${ENV_VAR} 占位符（与 mcp_servers.json 一致）
+      · 无 profiles.json 时回退环境变量 PRL_BASE_URL/API_KEY/MODEL 单 profile（向后兼容）
+  - profiles.json（新）：示例配置（glm/deepseek/qwen/kimi），key 用占位符
+  - src/app.py：三处上游调用（call_llm_with_tools / call_upstream_stream /
+    call_upstream_once）+ agent_loop 加 profile 参数；/v1/models 列出所有 profile；
+    chat 端点按 body.model 解析 profile，缺 key 返回 500 提示
+  - dev/chat.py：加 -M/--model 参数切上游（注意 -m 仍是 --system）
+
+用法：dev/chat.py -M deepseek 你好；或请求体 "model":"deepseek"
+凭证：PowerShell 设各上游 key 环境变量，profiles.json 用 ${KEY} 引用
+
+已知 UX 问题（未改）：请求 model 匹配不到任何 profile 时静默回退 default，
+      可能误以为切了实际没切。可选改进：显式传 model 匹配不到时返回 400。
+
+
+────────────────────────────────────────────────────────────
+四、图像能力（文生图 / 数据图表 / 读图）+ 错误诊断加固
+────────────────────────────────────────────────────────────
+需求：agent 能读图、生成图、科研绘图。
+
+前期调研结论：
+  - 现成图像 MCP（fal.ai/Replicate/OpenAI）都是国外服务，国内访问/付费不便
+  - skillhub 无图像相关 skill
+  - 最现实：复用 paratera 已有能力
+      · 生成图：CogView（GLM-CogView3-Flash），端点 /images/generations
+      · 读图：GLM-4.5V，/chat/completions 传 image_url，URL 和 base64 都行
+  - 验证（dev/probe_image.py）：CogView HTTP200 可用；GLM-4.5V 读图 URL+base64 均通
+
+新增/改动：
+  - src/imaging.py（新）：三个核心函数
+      · generate_image_bytes(prompt,size) CogView 文生图 → 带 UA 下载 → bytes
+      · render_chart(code)  执行 matplotlib 代码 → 注入中文字体 + OUTPUT_PATH → PNG bytes
+      · describe_image(source,question,is_url)  GLM-4.5V 读图，URL/本地(转base64)
+  - src/tools.py：注册三个工具
+      · generate_image  文生图，转存 files/ 走附件管道
+      · generate_chart  数据图表（matplotlib 代码，科研主力）
+      · view_image      读图，支持 URL + 本地（READ_DIR/files/ 内）
+  - src/attachments.py：mime 表补图片格式
+  - requirements.txt：+ matplotlib>=3.8
+  - dev/probe_image.py：诊断脚本，保留
+
+关键设计决策：
+  - 图像能力独立于主模型切换：CogView/GLM-4.5V 固定走 paratera 通道
+    （PRL_BASE_URL/PRL_API_KEY），即使主对话切到 deepseek 仍可用
+  - CogView URL 转存：返回的 UCloud 签名 URL 匿名 HEAD 403，但带浏览器 UA
+    的 GET 200。服务端下载后转存 files/，用户下载自己的 /files/xxx.png
+  - matplotlib 中文字体：复用打包的 Noto TTF，addfont 后真实 family 名是
+    'Noto Sans CJK SC'（带空格，不是 'NotoSansCJKsc'，这个坑踩过）
+  - 科研绘图自我修正闭环：generate_chart 出图 → view_image 读 files/ 里刚生成
+    的图让 agent 自己看 → 分析/修正，无需用户介入
+
+配置（环境变量）：
+  - VISION_MODEL        读图模型，默认 GLM-4.5V
+  - IMAGE_GEN_MODEL     文生图模型，默认 GLM-CogView3-Flash
+  - CHART_TIMEOUT       matplotlib 执行超时，默认 60s
+
+验证（全用真实 key 跑通）：
+  - 文生图玫瑰 74KB ✅；数据图表中文标题/图例/坐标全对 ✅
+  - view_image 读本地 chart 准确识别"标题是测试、sin 曲线、振幅±1" ✅
+  - 安全校验 ../ 穿越被拒 ✅
+
+读图超时调整：view_image 超时 90s → 180s（GLM-4.5V 处理复杂视觉分析偏慢）
+
+错误诊断加固（src/app.py）：
+  - agent_loop 异常时把真实原因带出：异常类型名 + 消息 + traceback 尾部 6 行
+    + HTTPException detail，流式/非流式都打，服务端控制台也打一份
+  - 起因：之前画流程图任务报 [error] upstream_error message 空，无法定位
+
+
+────────────────────────────────────────────────────────────
+五、文档更新
+────────────────────────────────────────────────────────────
+README.md 更新：
+  - 目录树：+ docgen.py / imaging.py / llm_profiles.py / assets/ / profiles.json
+  - 文件输入输出：新增"谁抓取谁（方向别混）"小节（入参出参谁 fetch）
+  - 大模型切换章节（profiles.json 用法）
+  - 本地文档读取章节
+  - 图像能力章节（三工具分工表 + 自我修正闭环）
+  - 环境变量表：+ READ_DIR/READ_MAX_CHARS/VISION_MODEL/IMAGE_GEN_MODEL
+
+dev/chat.py：非流式+流式都打印 x_soda.attachments；加 -M 切模型
+
+
+────────────────────────────────────────────────────────────
+六、当前未解决问题 / 待办（下次接着干）
+────────────────────────────────────────────────────────────
+1. [BUG] 画科研流程图任务报 upstream_error
+   - 现象：python dev/chat.py -s "读 figure2-01 并做科研风格方法流程图"
+     view_image 读图成功后，报 [error] upstream_error message（已加固，现在有内容）
+   - 怀疑：GLM-5.2 拿到长描述后调 generate_chart/generate_image 时上游超时
+     （PRL_TIMEOUT 默认 60s，复杂任务+生成工具代码容易超）
+   - 下次先做：重启服务跑一次，看 [error] 现在带的真实异常信息，定位真因
+   - 可能修法：调大 PRL_TIMEOUT；或 GLM 返回空 content（reasoning_content 有内容
+     但 content 空）的兼容处理
+
+2. [可选] read_file 对图形化 PDF 提取差
+   - figure2.pdf 流程图提取出来是乱码（公式/上下标乱序）
+   - 可加分支：PDF 文本提取质量差时自动渲染成 PNG 走 view_image 视觉理解
+
+3. [可选] 模型切换 UX：未知 model 静默回退 default 的坑（显式传 model
+   匹配不到时返回 400 并列出可用 profile）
+
+4. [需确认] 清小搭传文件到底用 file.url 还是 file.file_id
+   - 按对端文档 §3.1 二选一，推荐 url；现有代码 file_id 只提示"暂无法读取"
+   - 实测过"文件输入总结"跑通，说明当时收到的是 url
+   - image_url part 现状是"忽略"（主模型 GLM-5.2 看不了图），
+     用户需明说"看图"agent 才调 view_image（已确认维持此 A 路径）
+
+5. [可选] dead code：app.py 的 call_upstream_stream / call_upstream_once
+   定义仍在但无人调用（早期透传模式残留），可清理
+
+
+────────────────────────────────────────────────────────────
+七、本日新增/改动文件清单
+────────────────────────────────────────────────────────────
+新增：
+  - src/docgen.py          二进制文档渲染（PDF/PPTX/DOCX/XLSX）
+  - src/llm_profiles.py    上游 LLM 多 profile
+  - src/imaging.py         图像能力（文生图/数据图表/读图）
+  - src/assets/            Noto Sans CJK SC 字体（Regular+Bold TTF，各~19MB）
+  - profiles.json          多 profile 示例配置
+  - dev/probe_image.py     图像能力诊断脚本
+
+改动：
+  - src/app.py             多 profile 支持 + agent_loop profile 参数 + 错误诊断加固
+  - src/tools.py           + generate_file / list_files / read_file /
+                           generate_image / generate_chart / view_image
+  - src/attachments.py     mime 表补全（docx/pptx/xlsx/图片）
+  - dev/chat.py            + 打印 attachments / -M 切模型
+  - requirements.txt       + fpdf2 / matplotlib
+  - README.md             目录树 + 各功能章节 + 环境变量表
+
+环境变量（PowerShell 用户级，需重启服务生效）：
+  PRL_API_KEY / PRL_BASE_URL / PRL_MODEL / PRL_TIMEOUT
+  AGENT_API_KEY / AMAP_API_KEY / PUBLIC_BASE_URL / SKILLSHUB_DIR
+  READ_DIR / READ_MAX_CHARS
+  VISION_MODEL / IMAGE_GEN_MODEL / CHART_TIMEOUT
+
+
+────────────────────────────────────────────────────────────
+八、验证方式
+────────────────────────────────────────────────────────────
+启动（PowerShell，有环境变量）：
+  start.bat    # uvicorn src.app:app + cloudflared 隧道，公网地址写 public_url.txt
+
+调试：
+  python dev/chat.py 你好                              # 非流式
+  python dev/chat.py -s 你好                           # 流式（看 reasoning + 工具调用）
+  python dev/chat.py -M deepseek 你好                  # 切上游
+  python dev/probe_image.py                             # 图像能力诊断
+
+读取顺序：README.md → src/app.py → src/tools.py → src/attachments.py →
+         guide/多模态附件对端接口文档.md
+
+============================================================
+日志结束
+============================================================

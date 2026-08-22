@@ -1,0 +1,72 @@
+{
+  "_comment": "产出形态判据表 —— 学科无关，与学科表**合并**使用，不参与 DISCIPLINES 竞争。为什么单列一张表：这四项（语言/排版格式/模板/风格样本）决定的是「成稿长什么样」，不是「研究讲了什么」，与学科零相关。原先稿件语言（B5/G7）被复制进了 co2rr / pcct / general 三张表，加第四个学科就得再抄一遍；再把 LaTeX/模板/风格三项也塞进去，负担乘以 4。本表把它们收拢到一处，加学科时彻底不必再写这些。",
+
+  "_level_comment": "四项全部 soft，一项 hard 都没有。判据表的首要理由是「编造数据比信息不全危害大得多」（见各表 never_fill）；产出形态一条都够不上这个标准——缺了最坏是排版不合预期，重新渲染一次即可，而内容槽缺了会污染正文且无法事后补救。把它们设成 hard 等于让每个普通写作请求都被拦下来问四句用户根本不在乎的话，那是信息卡膨胀的老毛病（曾把 1 项追问膨胀成 10 项）。",
+
+  "_infer_comment": "O2/O3/O4 有 O1 没有的特点：可以从附件状态直接推断，不必问。这沿用 co2rr 表 A4「可从电流密度推断，推断结果进假设不追问」的成熟模式。推断得到的值进 assumptions_do_not_ask，不进 missing。",
+
+  "slots": {
+    "O1": {
+      "name": "稿件语言",
+      "level": "soft",
+      "tasks": ["full", "abstract", "intro", "results", "discussion", "methods", "polish"],
+      "ask": "稿件用中文还是英文撰写？（决定排版规范：引号全角/半角、字体归属、度量符号处理）",
+      "default": "en",
+      "assumption": "按英文稿撰写并排版（半角弯引号、所有格与缩写用 ’、全文 Times New Roman）；若需中文稿请在动笔前说明",
+      "affects": "generate_file 的 lang 参数",
+      "critical": "此项必须在动笔前定，不能靠成稿后统计 CJK 占比反推——见 docgen.detect_lang 的已知局限",
+      "_migrated_from": "co2rr 的 B5 / pcct 的 B5 / general 的 G7，三处重复已删除。affects 的字符串被 readiness._lang_assumption() 精确匹配，改措辞要同步改那里。"
+    },
+
+    "O2": {
+      "name": "排版格式",
+      "level": "soft",
+      "tasks": ["full", "abstract", "intro", "results", "discussion", "methods", "polish"],
+      "ask": "成稿要哪种格式？docx（默认，主交付形态）/ LaTeX（.tex，投稿要求 LaTeX 时选）/ 纯文字",
+      "options": ["docx", "latex", "md", "txt"],
+      "default": "docx",
+      "assumption": "按 docx 交付（本服务的主交付形态）；若期刊要求 LaTeX 投稿请在动笔前说明，成稿后再转格式要重排公式与图表引用",
+      "affects": "generate_file 的 filename 扩展名",
+      "_default_reason": "docx 是主交付形态（见 CLAUDE.md「定位」）。用户没提 LaTeX 就是不要 LaTeX——主动问一句「要不要 LaTeX」反而会诱导出一个用户本来不需要的需求。"
+    },
+
+    "O3": {
+      "name": "Word 模板",
+      "disabled": true,
+      "_disabled_comment": "2026-08-21 停用。模板功能的生命周期只有一轮：_TEMPLATES 是 ContextVar 每请求重建，而清小搭回传历史时把 file part 压成纯文本，于是第 N+1 轮 get_template() 恒为 None、render_docx 静默退回默认排版。留在产出计划里等于让用户勾一个下一轮就失效的选项。代码全部保留，恢复 = 删掉本行 disabled + 设 DOCX_TEMPLATE_ENABLED=1。",
+      "level": "soft",
+      "tasks": ["full", "abstract", "intro", "results", "discussion", "methods", "polish"],
+      "ask": "是否套用你上传的 Word 模板？（模板决定字体、字号、行距、页边距、页眉页脚）",
+      "default": "有则套用",
+      "assumption": "未上传 Word 模板，按本服务默认排版生成；如需沿用期刊/学位论文模板，请把 .docx 或 .dotx 作为附件上传",
+      "affects": "generate_file 的 template / use_template 参数",
+      "_infer_note": "用户传了 .docx/.dotx/.dotm/.docm 附件即视为已填——attachments.list_templates() 就是答案，不必问。这与 generate_file 的 use_template 默认 true 是同一个语义：传了模板就是想用。"
+    },
+
+    "O4": {
+      "name": "风格仿写样本",
+      "disabled": true,
+      "_disabled_comment": "2026-08-21 停用：风格仿写尚未实现（无风格卡抽取、无抄袭检查），槽位只是占位。列进产出计划会让用户以为可用。实现后删掉本行 disabled 即可。",
+      "level": "soft",
+      "tasks": ["full", "abstract", "intro", "results", "discussion", "methods", "polish"],
+      "ask": "是否要模仿某篇范文的行文风格？（仿的是句长、人称、时态、连接词等语体特征）",
+      "default": "不仿写",
+      "assumption": "未指定风格样本，按通用学术语体撰写；如需模仿某篇范文的行文习惯，请上传该文并明说要仿写",
+      "affects": "写作时的语体基准",
+      "critical": "仿的是句法结构与语体，**不是句子**。任何实质性表述、比喻、独特措辞都不得照搬——学术场景下那是学术不端，不是风格。",
+      "_default_reason": "默认关闭，与 O3 相反。用户上传 PDF 的默认意图是**让你读内容**（PDF 是本项目的核心输入通道），不是模仿它的腔调；默认仿写会把每个上传参考文献的请求都带偏。必须用户明说才算填。"
+    }
+  },
+
+  "_conflict_comment": "格式冲突检查：确定性规则，正是本模块该干的活。交给模型判它多半不吭声——render_docx 的模板是 Word 样式部件，LaTeX 的模板是 \\documentclass + 期刊 cls，两者完全不通用，现在传了 docx 模板又要 .tex 会被静默忽略。",
+  "conflicts": [
+    {
+      "when": {"O2": ["latex", "tex"], "O3_filled": true},
+      "note": "已上传的 Word 模板不适用于 LaTeX 产出（模板是 Word 样式部件，LaTeX 需要 \\documentclass 与期刊 cls），本次已忽略该模板；如期刊提供了 .cls/.sty，请另行上传并说明"
+    },
+    {
+      "when": {"O2": ["md", "txt"], "O3_filled": true},
+      "note": "已上传的 Word 模板对 md/txt 产出无效（纯文本不承载字体与页面设置），本次已忽略该模板"
+    }
+  ]
+}

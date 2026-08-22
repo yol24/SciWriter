@@ -1,0 +1,42 @@
+name: Bug 报告
+description: 报告可复现的程序问题；安全漏洞请使用私密漏洞报告。
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 请先移除日志中的密钥、用户内容和真实服务器地址。
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述
+      description: 实际发生了什么？期望行为是什么？
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 使用配置……
+        2. 发送请求……
+        3. 观察到……
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: 版本或提交
+      placeholder: v0.1.0 或 commit SHA
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      placeholder: Windows 11 / Ubuntu 24.04，Python 3.12
+  - type: textarea
+    id: logs
+    attributes:
+      label: 已脱敏日志
+      render: shell

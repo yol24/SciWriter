@@ -1,0 +1,38 @@
+[Unit]
+Description=sci-writer (MyAgent) OpenAI-compatible agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sciwriter
+Group=sciwriter
+WorkingDirectory=/opt/sci-writer
+
+# 环境变量（含密钥）放这里，不写进本文件——本文件会入库。
+# 建立方式见 deploy/README.md，权限须 chmod 600。
+EnvironmentFile=/etc/sci-writer.env
+
+Environment=PYTHONUNBUFFERED=1
+
+# 公网 IP 直接对外：绑 0.0.0.0（原来绑 127.0.0.1 是因为走 cloudflared 隧道）
+ExecStart=/opt/sci-writer/.venv/bin/uvicorn src.app:app \
+    --host 0.0.0.0 \
+    --port ${PORT} \
+    --timeout-keep-alive 130
+
+Restart=always
+RestartSec=3
+
+# 日志走 journald：journalctl -u sci-writer -f
+StandardOutput=journal
+StandardError=journal
+
+# 基础加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

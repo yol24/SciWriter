@@ -1,0 +1,58 @@
+{
+  "_comment": "上游 LLM 多 profile。请求里 model=某 profile 的 name 即切到对应上游。api_key 用 ${ENV_VAR} 引用环境变量避免明文落盘。复制为 profiles.json 后按需改。",
+  "_comment_native_reasoning": "native_reasoning=true 表示该上游把思维链放在 reasoning_content 字段（与 content 同级），服务端据此关掉标记切分、让正文直通。⚠️ 接新上游或换模型后必须实测一次，别照抄：发一条流式请求数 reasoning_content 帧，>0 即双通道。2026-08-22 实测 paratera 的 deepseek/qwen/kimi/ernie 都是双通道，只有 minimax 是单通道。漏标不报错但很难受——正文被缓冲住不逐字流，且开头 600 字会被复制进思考区。",
+  "default": "deepseek",
+  "profiles": [
+    {
+      "name": "deepseek",
+      "model": "deepseek-v4-pro",
+      "base_url": "https://api.deepseek.com",
+      "api_key": "${DS_API_KEY}",
+      "identity": {
+        "provider": "DeepSeek",
+        "api_channel": "DeepSeek 官方 API"
+      },
+      "request_overrides": {
+        "thinking": {
+          "type": "enabled"
+        }
+      }
+    },
+    {
+      "name": "deepseek-paratera",
+      "model": "DeepSeek-V4-Pro-0813",
+      "base_url": "https://llmapi.paratera.com/v1",
+      "api_key": "${PRL_API_KEY}",
+      "_comment_native_reasoning": "该上游默认就开着思考模式、不需要 thinking 参数，但照样回 reasoning_content（实测 26 推理帧 + 2 正文帧）。不声明的话服务端会按单通道去切，正文被缓冲住。",
+      "native_reasoning": true
+    },
+    {
+      "name": "qwen",
+      "model": "Qwen3.8-Max",
+      "base_url": "https://llmapi.paratera.com/v1",
+      "api_key": "${PRL_API_KEY}",
+      "native_reasoning": true
+    },
+    {
+      "name": "kimi",
+      "model": "Kimi-K3",
+      "base_url": "https://llmapi.paratera.com/v1",
+      "api_key": "${PRL_API_KEY}",
+      "native_reasoning": true
+    },
+    {
+      "_comment": "唯一实测的单通道上游（reasoning=0），走 MARKER 标记流派。",
+      "name": "minimax",
+      "model": "MiniMax-M3",
+      "base_url": "https://llmapi.paratera.com/v1",
+      "api_key": "${PRL_API_KEY}"
+    },
+    {
+      "name": "ernie",
+      "model": "ERNIE-5.0-Thinking-Preview",
+      "base_url": "https://llmapi.paratera.com/v1",
+      "api_key": "${PRL_API_KEY}",
+      "native_reasoning": true
+    }
+  ]
+}

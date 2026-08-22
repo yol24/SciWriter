@@ -1,0 +1,233 @@
+{
+  "_comment": "电催化 CO2 还原（CO2RR）方向的写作信息齐备度判据表。改判据只改本文件，不动代码。新增学科按 readiness_<key>.json 命名，并在 src/readiness.py 的 DISCIPLINES 里登记一行——不登记则 load_rules() 返回 None，check() 直接放行，闸门静默失效。",
+  "discipline": "co2rr",
+  "display_name": "电催化 CO2 还原",
+  "_slots_comment": "level: hard=缺则不写 / soft=可写但要标假设 / auto=不问，模型按领域惯例填。tasks 声明该槽位对哪些任务类型是必需的。",
+  "slots": {
+    "A1": {
+      "name": "催化剂体系",
+      "level": "hard",
+      "tasks": [
+        "full",
+        "abstract",
+        "intro",
+        "results",
+        "discussion",
+        "methods"
+      ],
+      "ask": "催化剂的组成 + 形态大类？（单原子/合金/氧化物衍生/缺陷工程/MOF 衍生/分子催化剂…）"
+    },
+    "A2": {
+      "name": "目标产物",
+      "level": "hard",
+      "tasks": [
+        "full",
+        "abstract",
+        "intro",
+        "results",
+        "discussion"
+      ],
+      "ask": "主产物是什么？（CO / HCOOH / CH4 / C2H4 / EtOH / 多碳总和）"
+    },
+    "A3a": {
+      "name": "FE 与对应电位",
+      "level": "hard",
+      "tasks": [
+        "full",
+        "abstract",
+        "results",
+        "discussion"
+      ],
+      "ask": "峰值法拉第效率是多少？对应电位（vs RHE）？"
+    },
+    "A3b": {
+      "name": "电流密度",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "abstract",
+        "results",
+        "discussion"
+      ],
+      "ask": "电流密度是多少？（总电流或分电流，mA/cm²）",
+      "assumption": "未给电流密度，性能段落中相关表述留占位符，不写具体数值"
+    },
+    "A4": {
+      "name": "测试构型",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "results",
+        "discussion",
+        "methods"
+      ],
+      "ask": "测试构型与电解液？（H-cell / flow cell / MEA；KHCO3 / KOH / 酸性）",
+      "inferable": true,
+      "assumption": "测试构型为推断值，请在下载后核对"
+    },
+    "A5": {
+      "name": "本文增量",
+      "level": "hard",
+      "tasks": [
+        "full",
+        "abstract",
+        "intro",
+        "discussion"
+      ],
+      "ask": "本文的增量属于哪一类？（可多选）",
+      "options": [
+        "新催化剂结构 / 活性位点设计",
+        "新的构效关系或描述符（含 ML 筛选）",
+        "机理新认识（中间体、路径、界面微环境、阳离子/pH 效应）",
+        "器件或工程突破（大电流密度、长稳定性、碳酸盐/水管理）",
+        "新方法学（新原位表征手段、新合成路线）"
+      ]
+    },
+    "A6": {
+      "name": "机理证据",
+      "level": "hard",
+      "tasks": [
+        "full",
+        "results",
+        "discussion",
+        "methods"
+      ],
+      "ask": "做了哪些机理证据？没做的一律按「没做」处理，不会凭空生成",
+      "options": [
+        "DFT 计算",
+        "原位红外 / 拉曼",
+        "XAS（XANES/EXAFS）",
+        "同位素标记",
+        "动力学分析（Tafel / pH 依赖 / 阳离子效应）"
+      ],
+      "allow_none": true,
+      "critical": "未勾选的手段绝不能出现在正文里——没做 DFT 却出现 ΔG 台阶图，性质就变了"
+    },
+    "B1": {
+      "name": "对照样品",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "results",
+        "discussion"
+      ],
+      "ask": "有无 baseline 对照？（如纯 Cu、无掺杂样品）",
+      "assumption": "无对照样品信息，不写「性能提升 X 倍」这类比较表述"
+    },
+    "B2": {
+      "name": "稳定性",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "abstract",
+        "results"
+      ],
+      "ask": "稳定性测试时长与衰减幅度？",
+      "assumption": "未提供稳定性数据，该段落留占位符"
+    },
+    "B3": {
+      "name": "体裁与目标期刊",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "abstract",
+        "intro",
+        "results",
+        "discussion",
+        "methods"
+      ],
+      "ask": "体裁与目标期刊？",
+      "default": "research article，约 8000 词",
+      "assumption": "按 research article（约 8000 词）撰写；若投 Communication 需重排结构"
+    },
+    "B4": {
+      "name": "结构-性能主线",
+      "level": "soft",
+      "tasks": [
+        "full",
+        "discussion"
+      ],
+      "ask": "哪个结构因素导致了性能变化？",
+      "derive_from": "A5",
+      "assumption": "结构-性能主线由增量声明推得，请核对"
+    }
+  },
+  "_auto_comment": "C 层：不追问，模型按领域惯例填，但必须打【待核实】标记。",
+  "auto_fill": [
+    "合成步骤的温度/时间/浓度等常规参数",
+    "表征仪器型号与测试参数",
+    "DFT 软件/泛函/赝势/截断能/K 点/溶剂化模型/建模构型",
+    "电解液配制与气路",
+    "GC / NMR 产物定量方法",
+    "FE 计算公式与参比电极换算",
+    "膜与气体扩散层型号",
+    "重复次数与误差棒说明"
+  ],
+  "_never_comment": "铁律：以下内容即便模型「知道」也绝不能填，缺则留占位符。填错前者是笔误，填错后者是伪造数据。",
+  "never_fill": [
+    "任何 ΔG 数值、能垒、d-带中心、极限电位",
+    "原位谱图的峰位归属、*COOH/*CO/*OCCO 等中间体的具体观测",
+    "峰强随电位的变化趋势",
+    "XRD / XPS 的具体峰位与价态结论",
+    "任何未由用户提供的性能数值"
+  ],
+  "_infer_comment": "推断规则：能推就推，推断结果进 assumptions 且不追问。",
+  "inference": {
+    "A4": [
+      {
+        "if_current_density_below": 50,
+        "then": "H-cell",
+        "note": "电流密度 <50 mA/cm² 通常为 H 型电解池"
+      },
+      {
+        "if_current_density_below": 500,
+        "then": "flow cell",
+        "note": "50-500 mA/cm² 通常为流动池"
+      },
+      {
+        "if_current_density_above": 500,
+        "then": "MEA",
+        "note": ">500 mA/cm² 通常为 MEA"
+      },
+      {
+        "if_electrolyte_contains": "KOH",
+        "then": "flow cell 或 MEA",
+        "note": "强碱电解液多用于流动池/MEA"
+      },
+      {
+        "if_electrolyte_contains": "KHCO3",
+        "then": "H-cell",
+        "note": "KHCO3 多见于 H 型池"
+      }
+    ]
+  },
+  "_task_comment": "任务类型 → 该任务实际需要哪些槽位。仅写引言不需要完整性能三元组。",
+  "task_types": {
+    "full": {
+      "name": "全文"
+    },
+    "abstract": {
+      "name": "摘要"
+    },
+    "intro": {
+      "name": "引言"
+    },
+    "results": {
+      "name": "结果"
+    },
+    "discussion": {
+      "name": "讨论"
+    },
+    "methods": {
+      "name": "方法"
+    },
+    "polish": {
+      "name": "润色改写",
+      "only_needs": [
+        "原文"
+      ]
+    }
+  },
+  "max_questions": 5,
+  "_output_slots_comment": "稿件语言（原 B5）已迁出到 config/readiness_output.json 的 O1。排版格式 O2 / Word 模板 O3 / 风格仿写样本 O4 同在那张表里。这四项与学科无关，本表不再重复登记——新增学科时也不必再抄一遍。readiness._merged_slots() 会把两张表合并后统一判定。"
+}

@@ -1,0 +1,31 @@
+{
+  "mcpServers": {
+    "aminer": {
+      "description": "AMiner 学术搜索：论文检索/详情/学者信息/引用网络等。需在 https://aminer.cn 获取 API Token。",
+      "transport": "sse",
+      "url": "https://mcp.aminer.cn/sse",
+      "headers": {
+        "Authorization": "Bearer ${AMINER_TOKEN}"
+      },
+      "_comment_tool_overrides": "search_paper 只做一件事：【已知论文标题 → 拿到该论文的 AMiner ID】。它的 title 是字面子串匹配（实测 'CO2 reduction'→3条，'+copper'→1条，'+ethylene'→0条），返回体也只有 id/doi/title 三个字段，没有摘要作者年份。用它做主题检索必然空转——2026-08-11 实测一次请求里它被调 11 次、大半返回 115 字符空壳，12 轮 MAX_TOOL_ROUNDS 全耗在检索上，一个字正文都没写出来。故描述改为：主题检索一律走 search_paper_smart，本工具仅用于已知标题的定位。另外 title 原带 default:'LLM'，未传时会污染查询，故 drop_defaults。详见 tools.py 的 _apply_override 文档。",
+      "tool_overrides": {
+        "search_paper": {
+          "drop_defaults": ["title"],
+          "field_descriptions": {
+            "title": "你已经知道的那篇论文的标题（或其中一段连续的字面片段），如 'Electrocatalytic CO2 Reduction to Ethylene'。这是【字面子串】匹配，不是语义检索——不要把它当搜索引擎堆关键词。若你手上没有具体标题、只是想找某个主题的论文，请改用 search_paper_smart，不要用本工具试探。",
+            "keyword": "附加过滤条件，与 title 取 AND。实测单独用 keyword（不传 title）返回 0 条，所以【不要只填 keyword】。通常留空即可。"
+          },
+          "description_suffix": "【用途单一：已知论文标题 → 拿它的 AMiner ID】，拿到 ID 后用 get_paper_detail 取摘要/作者/年份等详情（本工具只返回 id/doi/title，没有详细信息）。⚠️ 不要用它做主题检索：title 是字面子串匹配，凑关键词几乎必然返回 0 条，而且返回码仍是 code:200 msg:'no data'，看不出是写法问题。想找『某方向有哪些论文』一律用 search_paper_smart。本工具查不到时不要反复换词重试——那说明你并不知道确切标题，应当改用 search_paper_smart。"
+        }
+      }
+    },
+    "firecrawl": {
+      "description": "Firecrawl 网页抓取：抓单页 URL 转干净 Markdown（firecrawl_scrape）、整站 URL 清单（map）、批量爬（crawl）、结构化数据抽取（extract）、联网搜（firecrawl_search）。JS 渲染可抓 SPA。需在 https://www.firecrawl.dev/app/api-keys 获取 fc- 开头的 key。不设 key 时自动走 keyless 模式（仅 scrape/search/parse 三个工具，按 IP 限流）。",
+      "transport": "streamable-http",
+      "url": "https://mcp.firecrawl.dev/v2/mcp",
+      "headers": {
+        "Authorization": "Bearer ${FIRECRAWL_API_KEY}"
+      }
+    }
+  }
+}

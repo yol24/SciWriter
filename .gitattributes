@@ -1,0 +1,13 @@
+# 默认按平台自动转换换行符
+* text=auto
+
+# 以下文件会在 Linux 服务器上被直接解析/执行，必须保持 LF。
+# CRLF 会导致：systemd 解析 unit 失败、shell 脚本报 "bad interpreter: \r"、
+# EnvironmentFile 的值尾部混入 \r（例如 PUBLIC_BASE_URL 变成 "http://ip:8000\r"）。
+*.sh              text eol=lf
+*.service         text eol=lf
+*.env.example     text eol=lf
+deploy/**         text eol=lf
+
+# 锁文件由 uv 生成维护，标记为生成物：diff 时折叠，减少 review 噪音
+uv.lock           linguist-generated=true
